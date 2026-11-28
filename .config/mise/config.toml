@@ -50,6 +50,7 @@ caddy = "latest"
 "go:github.com/simonrw/meat/cmd/meat" = "latest"
 "go:github.com/simonrw/dap-debugger" = "latest"
 difftastic = "latest"
+"go:golang.org/x/pkgsite/cmd/pkgsite" = "latest"
 
 
 [tools."github:simonrw/listprojects"]
