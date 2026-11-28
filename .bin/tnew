@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 
 
-import subprocess as sp
-from pathlib import Path
 import argparse
 import json
-import os
 import logging
-
+import os
+import subprocess as sp
+from pathlib import Path
 
 logging.basicConfig(level=logging.WARNING)
 logger = logging.getLogger("tnew")
@@ -65,14 +64,25 @@ def session_backend():
         return "herdr"
     if os.getenv("TMUX"):
         return "tmux"
-    if os.getenv("REX_SESSION"):
+    if os.getenv("REX_BLOCK"):
         return "rex"
     return os.getenv("SESSION_BACKEND", "herdr")
 
 
 def create_herdr_workspace(path):
-    label = sp.check_output(["mux-session-name", "--backend", "herdr", str(path)], text=True).rstrip("\n")
-    cmd = ["herdr", "workspace", "create", "--cwd", str(path), "--focus", "--label", label]
+    label = sp.check_output(
+        ["mux-session-name", "--backend", "herdr", str(path)], text=True
+    ).rstrip("\n")
+    cmd = [
+        "herdr",
+        "workspace",
+        "create",
+        "--cwd",
+        str(path),
+        "--focus",
+        "--label",
+        label,
+    ]
     logger.debug(f"running command: {cmd}")
     sp.run(cmd, check=True)
 
@@ -80,43 +90,25 @@ def create_herdr_workspace(path):
         os.execvp("herdr", ["herdr"])
 
 
-def rex_block_owner():
-    """
-    Return the ID of the client that owns the current rex terminal block, or None.
-    """
-    if not os.getenv("REX_BLOCK"):
-        return None
-
-    try:
-        size = json.loads(sp.check_output(["rex", "block", "call", "size"], text=True))
-    except (sp.CalledProcessError, json.JSONDecodeError):
-        return None
-
-    return size.get("owner")
-
-
 def create_rex_session(path):
-    label = sp.check_output(["mux-session-name", "--backend", "rex", str(path)], text=True).rstrip("\n")
-    sessions = json.loads(sp.check_output(["rex", "ls", "--json"], text=True))["sessions"]
+    label = sp.check_output(
+        ["mux-session-name", "--backend", "rex", str(path)], text=True
+    ).rstrip("\n")
+    sessions = json.loads(sp.check_output(["rex", "ls", "--json"], text=True))[
+        "sessions"
+    ]
     session_id = next(
         (session["session_id"] for session in sessions if session["label"] == label),
         None,
     )
     if session_id is None:
         session = json.loads(
-            sp.check_output(["rex", "new", label, "--cwd", str(path), "--json"], text=True)
+            sp.check_output(
+                ["rex", "new", label, "--cwd", str(path), "--json"], text=True
+            )
         )
         session_id = session["session_id"]
-    if os.getenv("REX_SESSION"):
-        cmd = ["rex", "do", "session.select", f"session_id={session_id}"]
-
-        # With several app clients connected, rex cannot pick one, so target the client driving this terminal
-        owner = rex_block_owner()
-        if owner and not os.getenv("REX_CLIENT"):
-            cmd[1:1] = ["-C", owner]
-    else:
-        cmd = ["rex", "attach", session_id]
-    os.execvp("rex", cmd)
+    os.execvp("rex-do", ["rex-do", "session.select", f"session_id={session_id}"])
 
 
 parser = argparse.ArgumentParser()
@@ -138,7 +130,9 @@ if backend == "herdr":
 elif backend == "rex":
     create_rex_session(args.path.resolve())
 elif backend == "tmux":
-    tmux_name = sp.check_output(["mux-session-name", "--backend", "tmux", str(args.path)], text=True).rstrip("\n")
+    tmux_name = sp.check_output(
+        ["mux-session-name", "--backend", "tmux", str(args.path)], text=True
+    ).rstrip("\n")
 
     if os.getenv("TMUX"):
         logger.debug("in tmux session")

@@ -22,6 +22,9 @@ args = sys.argv[1:]
 with open(os.environ["TEST_LOG"], "a") as log:
     log.write(json.dumps([name, *args]) + "\n")
 if name == "rex":
+    if args[0] == "do" and os.getenv("REX_CLIENT"):
+        with open(os.environ["TEST_LOG"], "a") as log:
+            log.write(json.dumps(["client", os.environ["REX_CLIENT"]]) + "\n")
     if args[0] == os.getenv("TEST_FAIL"):
         sys.exit(7)
     state = Path(os.environ["TEST_STATE"])
@@ -34,10 +37,12 @@ if name == "rex":
         sessions.append(session)
         state.write_text(json.dumps(sessions))
         print(json.dumps({"session_id": session["session_id"], "initial_windows": []}))
-    elif args[0] == "attach":
-        assert any(s["session_id"] == args[1] for s in sessions), args
+    elif args == ["block", "call", "size"]:
+        print(json.dumps({"owner": os.getenv("TEST_OWNER")}))
     elif args[:2] == ["do", "session.select"]:
         assert any("session_id=" + s["session_id"] == args[2] for s in sessions), args
+    elif args == ["do", "session.switch"]:
+        pass
     elif args[0] == "kill":
         assert any(s["session_id"] == args[1] for s in sessions), args
         state.write_text(json.dumps([s for s in sessions if s["session_id"] != args[1]]))
@@ -45,11 +50,6 @@ if name == "rex":
         raise AssertionError(args)
 elif name == "is-dark-theme":
     sys.exit(1)
-elif name == "fzf":
-    Path(os.environ["TEST_INPUT"]).write_text(sys.stdin.read())
-    if os.getenv("TEST_CANCEL"):
-        sys.exit(130)
-    print(os.getenv("TEST_CHOICE", ""))
 elif name == "tmux":
     if args == ["ls", "-F", "#S"]:
         sys.exit(1)
@@ -76,22 +76,25 @@ class RexSessions(unittest.TestCase):
         stub = self.bin / "stub"
         stub.write_text(STUB.replace("#!/usr/bin/env python3", f"#!{sys.executable}", 1))
         stub.chmod(0o755)
-        for name in ["rex", "tmux", "herdr", "tat", "is-dark-theme", "fzf"]:
+        for name in ["rex", "tmux", "herdr", "is-dark-theme"]:
             (self.bin / name).symlink_to(stub)
         (self.bin / "mux-session-name").symlink_to(self.binary)
+        for name in ["tnew", "rex-do"]:
+            (self.bin / name).symlink_to(ROOT / ".bin" / name)
         self.state = self.home / "sessions.json"
         self.state.write_text("[]")
         self.log = self.home / "commands.jsonl"
         self.log.touch()
         self.env = dict(os.environ)
-        for name in ["TMUX", "HERDR_ENV", "REX_SESSION", "REX_BLOCK", "REX_SERVER"]:
+        for name in ["TMUX", "HERDR_ENV", "REX_BLOCK", "REX_CLIENT", "REX_SERVER"]:
             self.env.pop(name, None)
         self.env.update(
             PATH=f"{self.bin}:{self.env['PATH']}", SESSION_BACKEND="rex",
             TEST_LOG=str(self.log), TEST_STATE=str(self.state),
-            TEST_INPUT=str(self.home / "picker-input"),
         )
         self.worktree = self.home / "project-feature.with: spaces"
+        self.label = f"{self.home.name}/project-feature-with-spaces"
+        self.select = ["rex", "do", "session.select", "session_id=session:new"]
 
     def run_tool(self, tool, *args, success=True):
         command = [str(ROOT / ".bin" / tool), *map(str, args)]
@@ -111,20 +114,19 @@ class RexSessions(unittest.TestCase):
         self.state.write_text(json.dumps(list(sessions)))
 
     def test_create_reuse_and_remove(self):
-        self.run_tool("tnew", "--path", self.worktree)
+        self.run_tool("tnew", self.worktree)
         self.assertTrue(self.worktree.is_dir())
         self.assertEqual(self.commands(), [
             ["rex", "ls", "--json"],
-            ["rex", "new", self.worktree.name, "--cwd", str(self.worktree), "--json"],
-            ["rex", "attach", "session:new"],
+            ["rex", "new", self.label, "--cwd", str(self.worktree), "--json"],
+            self.select,
         ])
+
         self.log.write_text("")
-        self.run_tool("tnew", "--path", self.worktree)
+        self.run_tool("tnew", self.worktree)
         self.run_tool("worktrunk-session-hook", "pre-start", self.worktree)
-        self.assertEqual(self.commands(), [
-            ["rex", "ls", "--json"], ["rex", "attach", "session:new"],
-            ["rex", "ls", "--json"], ["rex", "attach", "session:new"],
-        ])
+        self.assertEqual(self.commands(), [["rex", "ls", "--json"], self.select] * 2)
+
         self.worktree.rmdir()
         self.run_tool("worktrunk-session-hook", "post-remove", self.worktree)
         self.run_tool("worktrunk-session-hook", "post-remove", self.worktree)
@@ -132,65 +134,66 @@ class RexSessions(unittest.TestCase):
         self.assertEqual(self.commands().count(["rex", "kill", "session:new"]), 1)
 
     def test_hook_create_and_exact_label_removal(self):
-        unrelated = {"session_id": "session:unrelated", "label": self.worktree.name + "-other"}
+        unrelated = {"session_id": "session:unrelated", "label": self.label + "-other"}
         self.seed(unrelated)
         self.run_tool("worktrunk-session-hook", "pre-start", self.worktree)
         self.assertIn(
-            ["rex", "new", self.worktree.name, "--cwd", str(self.worktree), "--json"],
+            ["rex", "new", self.label, "--cwd", str(self.worktree), "--json"],
             self.commands(),
         )
+
         self.seed(unrelated,
-                  {"session_id": "session:one", "label": self.worktree.name},
-                  {"session_id": "session:two", "label": self.worktree.name})
+                  {"session_id": "session:one", "label": self.label},
+                  {"session_id": "session:two", "label": self.label})
         self.run_tool("worktrunk-session-hook", "post-remove", self.worktree)
         self.assertEqual(json.loads(self.state.read_text()), [unrelated])
 
     def test_rex_terminal_detection(self):
-        self.env["SESSION_BACKEND"] = "tmux"
-        self.env["REX_SESSION"] = "session:current"
-        self.run_tool("tnew", "--path", self.worktree)
-        self.assertEqual(self.commands()[-1], ["rex", "do", "session.select", "session_id=session:new"])
-        self.env["SESSION_BACKEND"] = "rex"
-        self.run_tool("worktrunk-session-hook", "pre-start", self.worktree)
-        self.assertEqual(self.commands()[-1], ["rex", "do", "session.select", "session_id=session:new"])
         self.env.pop("SESSION_BACKEND")
-        self.env["TEST_CHOICE"] = f"{self.worktree.name}\tsession:new"
+        self.env["REX_BLOCK"] = "block:current"
+
+        self.run_tool("tnew", self.worktree)
+        self.assertEqual(self.commands()[-1], self.select)
+
         self.run_tool("tmux-session-history")
-        self.assertEqual(self.commands()[-1], ["rex", "do", "session.select", "session_id=session:new"])
+        self.assertEqual(self.commands()[-1], ["rex", "do", "session.switch"])
+
+    def test_actions_target_the_block_owner(self):
+        self.env["REX_BLOCK"] = "block:current"
+        self.env["TEST_OWNER"] = "client:owner"
+        for tool, args in [
+            ("tnew", [self.worktree]),
+            ("worktrunk-session-hook", ["pre-start", self.worktree]),
+            ("tmux-session-history", []),
+        ]:
+            with self.subTest(tool=tool):
+                self.log.write_text("")
+                self.run_tool(tool, *args)
+                self.assertEqual(self.commands()[-1], ["client", "client:owner"])
+
+        self.env["REX_CLIENT"] = "client:chosen"
+        self.log.write_text("")
+        self.run_tool("tmux-session-history")
+        self.assertEqual(self.commands()[-2:], [
+            ["rex", "do", "session.switch"], ["client", "client:chosen"],
+        ])
+        self.assertNotIn(["rex", "block", "call", "size"], self.commands())
 
     def test_nested_backends_keep_precedence(self):
         for marker, value, backend in [("TMUX", "/tmp/tmux", "tmux"), ("HERDR_ENV", "1", "herdr")]:
             with self.subTest(backend=backend):
-                self.env["REX_SESSION"] = "session:outer"
+                self.env["REX_BLOCK"] = "block:outer"
                 self.env[marker] = value
                 self.log.write_text("")
-                self.run_tool("tnew", "--path", self.worktree)
+                self.run_tool("tnew", self.worktree)
                 self.assertTrue(self.commands())
                 self.assertTrue(all(cmd[0] == backend for cmd in self.commands()))
                 self.env.pop(marker)
 
-    def test_picker_ids_cancellation_and_empty_list(self):
-        self.seed({"session_id": "session:chosen", "label": self.worktree.name})
-        self.env["TEST_CHOICE"] = f"{self.worktree.name}\tsession:chosen"
-        self.run_tool("tmux-session-history")
-        self.assertEqual((self.home / "picker-input").read_text(), self.env["TEST_CHOICE"] + "\n")
-        self.assertEqual(self.commands()[-1], ["rex", "attach", "session:chosen"])
-        for cancel in [True, False]:
-            with self.subTest(cancel=cancel):
-                self.log.write_text("")
-                if cancel:
-                    self.env["TEST_CANCEL"] = "1"
-                else:
-                    self.env.pop("TEST_CANCEL")
-                    self.env.pop("TEST_CHOICE")
-                    self.seed()
-                self.run_tool("tmux-session-history")
-                self.assertFalse(any(cmd[:2] == ["rex", "attach"] for cmd in self.commands()))
-
-    def test_server_errors_do_not_create_or_attach(self):
+    def test_server_errors_do_not_create_or_select(self):
         self.env["TEST_FAIL"] = "ls"
         for tool, args in [
-            ("tnew", ["--path", self.worktree]),
+            ("tnew", [self.worktree]),
             ("worktrunk-session-hook", ["pre-start", self.worktree]),
             ("worktrunk-session-hook", ["post-remove", self.worktree]),
         ]:
@@ -199,16 +202,16 @@ class RexSessions(unittest.TestCase):
                 self.run_tool(tool, *args, success=False)
                 self.assertEqual(self.commands(), [["rex", "ls", "--json"]])
 
-    def test_create_failure_does_not_attach(self):
+    def test_create_failure_does_not_select(self):
         self.env["TEST_FAIL"] = "new"
         for tool, args in [
-            ("tnew", ["--path", self.worktree]),
+            ("tnew", [self.worktree]),
             ("worktrunk-session-hook", ["pre-start", self.worktree]),
         ]:
             with self.subTest(tool=tool):
                 self.log.write_text("")
                 self.run_tool(tool, *args, success=False)
-                self.assertFalse(any(cmd[:2] == ["rex", "attach"] for cmd in self.commands()))
+                self.assertFalse(any(cmd[:2] == ["rex", "do"] for cmd in self.commands()))
 
 
 if __name__ == "__main__":

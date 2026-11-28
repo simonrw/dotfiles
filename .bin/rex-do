@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Run `rex do` against the app driving the current terminal block.
+
+set -euo pipefail
+
+# rex cannot choose between several connected apps
+if [[ -n "${REX_BLOCK:-}" && -z "${REX_CLIENT:-}" ]]; then
+    owner="$(rex block call size | jq -r '.owner // empty')" || owner=""
+    if [[ -n "$owner" ]]; then
+        export REX_CLIENT="$owner"
+    fi
+fi
+
+exec rex do "$@"

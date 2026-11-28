@@ -35,15 +35,7 @@ case "${SESSION_BACKEND:-}" in
     rex)
         case "$ACTION" in
             pre-start)
-                SESSION_ID="$(rex ls --json | jq -r --arg label "$LABEL" 'first(.sessions[] | select(.label == $label) | .session_id) // empty')"
-                if [[ -z "$SESSION_ID" ]]; then
-                    SESSION_ID="$(rex new "$LABEL" --cwd "$WORKTREE_PATH" --json | jq -r '.session_id')"
-                fi
-                if [[ -n "${REX_SESSION:-}" ]]; then
-                    rex do session.select "session_id=$SESSION_ID"
-                else
-                    rex attach "$SESSION_ID"
-                fi
+                tnew "$WORKTREE_PATH"
                 ;;
             post-remove)
                 rex ls --json \

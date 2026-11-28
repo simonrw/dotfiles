@@ -12,7 +12,7 @@ if [[ -z "${SESSION_BACKEND:-}" ]]; then
     SESSION_BACKEND="herdr"
   elif [[ -n "${TMUX:-}" ]]; then
     SESSION_BACKEND="tmux"
-  elif [[ -n "${REX_SESSION:-}" ]]; then
+  elif [[ -n "${REX_BLOCK:-}" ]]; then
     SESSION_BACKEND="rex"
   else
     SESSION_BACKEND="herdr"
@@ -38,7 +38,7 @@ case "${SESSION_BACKEND}" in
     ;;
   rex)
     # use the built in session switcher
-    rex do session.switch
+    rex-do session.switch
     ;;
   tmux)
     SESSION_NAME="$(tmux ls -F "#{session_activity} #S" | sort -n -r | awk '{print $2}' | fzf --color="${FZF_THEME}" --layout=default --no-sort)" || exit 0
