@@ -4,9 +4,9 @@ manifest_sha256 = "edc38bef390908df94182a41f717ad55c876331e8b465e59841a4ebf42676
 [sources.mattpocock]
 kind = "git"
 upstream = "https://github.com/mattpocock/skills.git"
-revision = "6f7f7831a625f040a8e06a0e7954826b87ce775a"
+revision = "9169c92c5e536f285f006f878095963b4afc675e"
 patches = []
-tree_sha256 = "9d6fdd6b71ba961bee428bfbe530ab9bcbdce18c989db80c8dbf30ec17ed6417"
+tree_sha256 = "391544685553dbefccb67965445efb26acda278912e5afbd542632c4ebe43895"
 
 [sources.mattpocock.skills]
 "skills/engineering/ask-matt" = "ask-matt"
