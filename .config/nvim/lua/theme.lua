@@ -17,7 +17,7 @@ function M.load()
     vim.o.background = M.is_dark_mode() and "dark" or "light"
     vim.cmd.packadd { M.package.name, bang = true }
     if vim.o.background == "dark" then
-        vim.cmd.colorscheme "catppuccin-macchiato"
+        vim.cmd.colorscheme "catppuccin-mocha"
 
         vim.cmd.highlight({ "TreesitterContextBottom", "gui=none" })
         vim.cmd.highlight({ "CursorLine", "guibg=#363a4f" })
