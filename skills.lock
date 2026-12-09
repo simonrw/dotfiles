@@ -4,9 +4,9 @@ manifest_sha256 = "edc38bef390908df94182a41f717ad55c876331e8b465e59841a4ebf42676
 [sources.mattpocock]
 kind = "git"
 upstream = "https://github.com/mattpocock/skills.git"
-revision = "9169c92c5e536f285f006f878095963b4afc675e"
+revision = "1fffdf0c54d934d4cde43044cdf7477ec5284dfd"
 patches = []
-tree_sha256 = "391544685553dbefccb67965445efb26acda278912e5afbd542632c4ebe43895"
+tree_sha256 = "cc01247d1569a7ced7ddee34bcd22b4c4abde8ad286544c9f71507cf09344425"
 
 [sources.mattpocock.skills]
 "skills/engineering/ask-matt" = "ask-matt"
@@ -44,9 +44,9 @@ tree_sha256 = "391544685553dbefccb67965445efb26acda278912e5afbd542632c4ebe43895"
 [sources.personal]
 kind = "git"
 upstream = "https://github.com/simonrw/skills.git"
-revision = "51632d126483730cfcdc19055651fa8df2593164"
+revision = "ce6afa2eb27ec7156733411434d101af35b77dcb"
 patches = []
-tree_sha256 = "9e6dba4ff501696766a84d979c9fcf6cbfeb3c829227a0bc1fe3fb30f1811797"
+tree_sha256 = "01af169ba02a74decff0503b104859cf09930a470876466b02f63ab73140d4b1"
 
 [sources.personal.skills]
 "skills/handoff-claude-session" = "handoff-claude-session"
