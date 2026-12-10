@@ -13,7 +13,7 @@ end
 
 local applications = {
     terminal = {
-        name = "Ghostty",
+        name = "Rex",
     },
     browser = {
         name = browser_name,
