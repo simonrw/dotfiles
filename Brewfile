@@ -150,6 +150,7 @@ cask "obs"
 cask "obsidian"
 cask "ollama-app"
 cask "paseo"
+cask "photocraft"
 cask "pocket-casts"
 cask "railwaycat/emacsmacport/emacs-mac"
 cask "reaper" if not Helpers.is_work
