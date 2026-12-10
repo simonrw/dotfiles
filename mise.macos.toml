@@ -23,7 +23,6 @@ stderr_path = "~/Library/Logs/reload-theme.log"
 [dotfiles]
 "~/.config/karabiner/karabiner.json" = { source = ".config/karabiner/karabiner.json", mode = "symlink" }
 "~/.hammerspoon" = { source = ".hammerspoon", mode = "symlink" }
-"~/.pi/agent/extensions/mac-system-theme.ts" = { source = ".pi/agent/extensions/mac-system-theme.ts", mode = "symlink" }
 "~/Library/Application Support/claude-session-monitor" = { source = "Library/Application Support/claude-session-monitor", mode = "symlink" }
 "~/Library/Application Support/Code/User/keybindings.json" = { source = "Library/Application Support/Code/User/keybindings.json", mode = "symlink" }
 "~/Library/Application Support/Code/User/settings.json" = { source = "Library/Application Support/Code/User/settings.json", mode = "symlink" }
