@@ -120,7 +120,7 @@ cask "focusrite-control-2" if not Helpers.is_work
 
 cask "1password-cli"
 cask "1password"
-cask "blender" if not Helpers.is_work
+cask "blender"
 cask "daisydisk"
 cask "discord" if not Helpers.is_work
 cask "docker-desktop" if Helpers.docker_emulator == "docker-desktop"
