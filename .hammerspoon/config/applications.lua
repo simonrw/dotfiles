@@ -19,7 +19,7 @@ local applications = {
         name = browser_name,
     },
     chat = {
-        name = "Slack",
+        name = "Natter",
     },
     linear = {
         name = "Linear",
