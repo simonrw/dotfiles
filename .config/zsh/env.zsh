@@ -43,6 +43,7 @@ typeset -U path
 typeset -a __zsh_user_paths=()
 for directory in \
     /opt/homebrew/opt/gnu-sed/libexec/gnubin \
+    /opt/homebrew/opt/gawk/libexec/gnubin \
     "$BUILD_PREFIX/bin" "$HOME/.bin" "$HOME/.local/share/bob/nvim-bin" \
     /usr/local/bin "$HOME/.cargo/bin" "$HOME/bin" "$GOPATH/bin" \
     "$HOME/.npm-packages/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
@@ -50,6 +51,7 @@ for directory in \
 done
 for directory in \
     "$HOME/Applications/PyCharm.app/Contents/MacOS" \
+    /opt/homebrew/opt/gawk/libexec/gnubin \
     /opt/homebrew/opt/grep/libexec/gnubin /opt/homebrew/opt/curl/bin \
     /opt/homebrew/opt/make/libexec/gnubin /opt/homebrew/opt/coreutils/libexec/gnubin \
     /opt/homebrew/opt/sqlite/bin "$HOME/.rd/bin" "$HOME/.config/emacs/bin" \
