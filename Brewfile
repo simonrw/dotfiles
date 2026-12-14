@@ -19,6 +19,7 @@ brew "bacon"
 brew "bash"
 brew "bat"
 brew "bob"
+brew "cargo-nextest"
 brew "cfitsio"
 brew "cmake"
 brew "colima" if Helpers.docker_emulator == 'colima'
