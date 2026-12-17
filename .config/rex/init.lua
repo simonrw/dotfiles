@@ -30,21 +30,27 @@ end
 
 rex.bind(prefix .. "r", "client.config.reload")
 
--- Run a command in a centred floating pane.
+-- Run a command in a centred floating pane, in the focused pane's directory.
+-- size is the fraction of the window's width and height to fill.
 -- The command sees REX_POPUP=1, and REX_CLIENT set to the app that opened the popup.
 rex.action({
 	name = "popup",
 	title = "Run Command in Popup",
-	args = { command = "string" },
+	args = { command = "string", size = "number?" },
 	run = function(ctx, args)
+		local size = args.size or 0.6
+		local margin = (1 - size) / 2
+		local process = rex.block.call("com.superlogical.terminal", "process", {})
+
 		rex.session.new_layer({
-			bounds = { 0.2, 0.2, 0.6, 0.6 },
+			bounds = { margin, margin, size, size },
 			focus = true,
 			layout = {
 				block = {
 					flavor = "com.superlogical.terminal.shell",
 					options = {
 						command = { args.command },
+						cwd = process and process.foreground and process.foreground.cwd,
 						interactive = true,
 						env = {
 							REX_POPUP = "1",
@@ -61,5 +67,7 @@ rex.action({
 })
 
 rex.bind(prefix .. "f", "popup", { command = "tmux-session-history" })
+rex.bind(prefix .. "o", "popup", { command = "lazygit", size = 0.95 })
+rex.bind(prefix .. "u", "popup", { command = "jjui", size = 0.95 })
 
 rex.bind(prefix .. "[", "pane.copy_mode.enter")
