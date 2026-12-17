@@ -1,7 +1,17 @@
 #!/usr/bin/env bash
 # Run `rex do` against the app driving the current terminal block.
+#
+# usage: rex-do [-S HOST] ARGS...
+#
+# With -S, act on that app's connection to HOST.
 
 set -euo pipefail
+
+host=""
+if [[ "${1:-}" == "-S" ]]; then
+    host="$2"
+    shift 2
+fi
 
 # rex cannot choose between several connected apps
 if [[ -n "${REX_BLOCK:-}" && -z "${REX_CLIENT:-}" ]]; then
@@ -11,4 +21,17 @@ if [[ -n "${REX_BLOCK:-}" && -z "${REX_CLIENT:-}" ]]; then
     fi
 fi
 
-exec rex do "$@"
+if [[ -z "$host" ]]; then
+    exec rex do "$@"
+fi
+
+if [[ -z "${REX_CLIENT:-}" ]]; then
+    exec rex -S "$host" do "$@"
+fi
+
+# an app has a different client ID on every server, but the same label
+label="$(rex client ls --json | jq -r --arg client "$REX_CLIENT" \
+    'first(.clients[] | select(.client_id == $client) | .info.label) // $client')"
+
+# rex ignores REX_CLIENT when given -S
+exec rex -S "$host" -C "$label" do "$@"
