@@ -19,6 +19,18 @@ if [[ -z "${SESSION_BACKEND:-}" ]]; then
   fi
 fi
 
+# Print "display name, session ID, host" rows for this server, then for each host that answers.
+list_rex_sessions() {
+  rex ls --json | jq -r '.sessions[] | [.label, .session_id, ""] | @tsv'
+
+  local host
+  while IFS= read -r host; do
+    rex --timeout 3s -S "${host}" ls --json 2>/dev/null \
+      | jq -r --arg host "${host}" '.sessions[] | ["\(.label) (\($host))", .session_id, $host] | @tsv' &
+  done < <(rex hosts --json | jq -r '.hosts[].host.label')
+  wait
+}
+
 case "${SESSION_BACKEND}" in
   herdr)
     HERDR="${HERDR_BIN_PATH:-herdr}"
@@ -37,8 +49,21 @@ case "${SESSION_BACKEND}" in
     fi
     ;;
   rex)
-    # use the built in session switcher
-    rex-do session.switch
+    if [[ -n "${REX_BLOCK:-}" && -z "${REX_POPUP:-}" ]]; then
+      # a bare action name would see the rex CLI as its client, not the app
+      exec rex-do ~/.config/rex/init.lua --action popup "command=$(readlink -f "$0")"
+    fi
+
+    # a pipeline would wait for slow hosts even after a session is chosen
+    SELECTION="$(
+      fzf --color="${FZF_THEME}" --layout=default --no-sort --delimiter=$'\t' --with-nth=1 \
+        < <(list_rex_sessions)
+    )" || exit 0
+    [[ -n "${SELECTION}" ]] || exit 0
+
+    SESSION_ID="$(cut -f2 <<< "${SELECTION}")"
+    HOST="$(cut -f3 <<< "${SELECTION}")"
+    rex-do ${HOST:+-S "${HOST}"} session.select "session_id=${SESSION_ID}"
     ;;
   tmux)
     SESSION_NAME="$(tmux ls -F "#{session_activity} #S" | sort -n -r | awk '{print $2}' | fzf --color="${FZF_THEME}" --layout=default --no-sort)" || exit 0

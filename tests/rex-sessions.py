@@ -22,6 +22,20 @@ args = sys.argv[1:]
 with open(os.environ["TEST_LOG"], "a") as log:
     log.write(json.dumps([name, *args]) + "\n")
 if name == "rex":
+    if args[:1] == ["--timeout"]:
+        args = args[2:]
+    host = None
+    if args[:1] == ["-S"]:
+        host, args = args[1], args[2:]
+    if host == "down":
+        sys.exit(3)
+    if host and args == ["ls", "--json"]:
+        print(json.dumps({"sessions": [{"session_id": "session:remote", "label": "shared"}]}))
+        sys.exit()
+    if host:
+        assert args[:4] == ["-C", "laptop", "do", "session.select"], args
+        sys.exit()
+
     if args[0] == "do" and os.getenv("REX_CLIENT"):
         with open(os.environ["TEST_LOG"], "a") as log:
             log.write(json.dumps(["client", os.environ["REX_CLIENT"]]) + "\n")
@@ -41,8 +55,16 @@ if name == "rex":
         print(json.dumps({"owner": os.getenv("TEST_OWNER")}))
     elif args[:2] == ["do", "session.select"]:
         assert any("session_id=" + s["session_id"] == args[2] for s in sessions), args
-    elif args == ["do", "session.switch"]:
+    elif args[0] == "do" and args[2:4] == ["--action", "popup"]:
         pass
+    elif args == ["hosts", "--json"]:
+        print(json.dumps({"hosts": [{"host": {"label": "down"}}, {"host": {"label": "studio"}}]}))
+    elif args == ["client", "ls", "--json"]:
+        print(json.dumps({"clients": [
+            {"client_id": "client:other", "info": {"label": "desktop"}},
+            {"client_id": "client:unnamed"},
+            {"client_id": "client:owner", "info": {"label": "laptop"}},
+        ]}))
     elif args[0] == "kill":
         assert any(s["session_id"] == args[1] for s in sessions), args
         state.write_text(json.dumps([s for s in sessions if s["session_id"] != args[1]]))
@@ -50,6 +72,13 @@ if name == "rex":
         raise AssertionError(args)
 elif name == "is-dark-theme":
     sys.exit(1)
+elif name == "fzf":
+    rows = sys.stdin.read().splitlines()
+    Path(os.environ["TEST_INPUT"]).write_text("\n".join(rows))
+    chosen = [row for row in rows if row.split("\t")[0] == os.getenv("TEST_CHOICE")]
+    if not chosen:
+        sys.exit(130)
+    print(chosen[0])
 elif name == "tmux":
     if args == ["ls", "-F", "#S"]:
         sys.exit(1)
@@ -76,7 +105,7 @@ class RexSessions(unittest.TestCase):
         stub = self.bin / "stub"
         stub.write_text(STUB.replace("#!/usr/bin/env python3", f"#!{sys.executable}", 1))
         stub.chmod(0o755)
-        for name in ["rex", "tmux", "herdr", "is-dark-theme"]:
+        for name in ["rex", "tmux", "herdr", "is-dark-theme", "fzf"]:
             (self.bin / name).symlink_to(stub)
         (self.bin / "mux-session-name").symlink_to(self.binary)
         for name in ["tnew", "rex-do"]:
@@ -85,12 +114,14 @@ class RexSessions(unittest.TestCase):
         self.state.write_text("[]")
         self.log = self.home / "commands.jsonl"
         self.log.touch()
+        self.input = self.home / "fzf-input"
         self.env = dict(os.environ)
-        for name in ["TMUX", "HERDR_ENV", "REX_BLOCK", "REX_CLIENT", "REX_SERVER"]:
+        for name in ["TMUX", "HERDR_ENV", "REX_BLOCK", "REX_CLIENT", "REX_POPUP", "REX_SERVER"]:
             self.env.pop(name, None)
         self.env.update(
             PATH=f"{self.bin}:{self.env['PATH']}", SESSION_BACKEND="rex",
             TEST_LOG=str(self.log), TEST_STATE=str(self.state),
+            TEST_INPUT=str(self.input),
         )
         self.worktree = self.home / "project-feature.with: spaces"
         self.label = f"{self.home.name}/project-feature-with-spaces"
@@ -112,6 +143,44 @@ class RexSessions(unittest.TestCase):
 
     def seed(self, *sessions):
         self.state.write_text(json.dumps(list(sessions)))
+
+    def assert_popup(self, command):
+        self.assertEqual(
+            command, [
+                "rex", "do", str(Path.home() / ".config/rex/init.lua"), "--action", "popup",
+                f"command={ROOT / '.bin/tmux-session-history'}",
+            ],
+        )
+
+    def choose_in_popup(self, choice):
+        self.seed({"session_id": "session:local", "label": "shared"})
+        self.env.update(
+            REX_BLOCK="block:popup", REX_POPUP="1", REX_CLIENT="client:owner", TEST_CHOICE=choice,
+        )
+        self.log.write_text("")
+        self.run_tool("tmux-session-history")
+
+    def test_picker_lists_every_reachable_host(self):
+        self.choose_in_popup("")
+
+        self.assertEqual(self.input.read_text().splitlines(), [
+            "shared\tsession:local\t",
+            "shared (studio)\tsession:remote\tstudio",
+        ])
+        self.assertFalse(any("do" in command for command in self.commands()))
+
+    def test_picker_selects_in_the_app_that_opened_the_popup(self):
+        self.choose_in_popup("shared")
+        self.assertEqual(self.commands()[-2:], [
+            ["rex", "do", "session.select", "session_id=session:local"],
+            ["client", "client:owner"],
+        ])
+
+        self.choose_in_popup("shared (studio)")
+        self.assertEqual(self.commands()[-1], [
+            "rex", "-S", "studio", "-C", "laptop",
+            "do", "session.select", "session_id=session:remote",
+        ])
 
     def test_create_reuse_and_remove(self):
         self.run_tool("tnew", self.worktree)
@@ -156,7 +225,7 @@ class RexSessions(unittest.TestCase):
         self.assertEqual(self.commands()[-1], self.select)
 
         self.run_tool("tmux-session-history")
-        self.assertEqual(self.commands()[-1], ["rex", "do", "session.switch"])
+        self.assert_popup(self.commands()[-1])
 
     def test_actions_target_the_block_owner(self):
         self.env["REX_BLOCK"] = "block:current"
@@ -174,9 +243,8 @@ class RexSessions(unittest.TestCase):
         self.env["REX_CLIENT"] = "client:chosen"
         self.log.write_text("")
         self.run_tool("tmux-session-history")
-        self.assertEqual(self.commands()[-2:], [
-            ["rex", "do", "session.switch"], ["client", "client:chosen"],
-        ])
+        self.assert_popup(self.commands()[-2])
+        self.assertEqual(self.commands()[-1], ["client", "client:chosen"])
         self.assertNotIn(["rex", "block", "call", "size"], self.commands())
 
     def test_nested_backends_keep_precedence(self):

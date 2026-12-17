@@ -30,6 +30,36 @@ end
 
 rex.bind(prefix .. "r", "client.config.reload")
 
-rex.bind(prefix .. "f", "session.switch")
+-- Run a command in a centred floating pane.
+-- The command sees REX_POPUP=1, and REX_CLIENT set to the app that opened the popup.
+rex.action({
+	name = "popup",
+	title = "Run Command in Popup",
+	args = { command = "string" },
+	run = function(ctx, args)
+		rex.session.new_layer({
+			bounds = { 0.2, 0.2, 0.6, 0.6 },
+			focus = true,
+			layout = {
+				block = {
+					flavor = "com.superlogical.terminal.shell",
+					options = {
+						command = { args.command },
+						interactive = true,
+						env = {
+							REX_POPUP = "1",
+							-- client IDs from this server mean nothing on a remote session's server
+							REX_CLIENT = not ctx.server and ctx.client_id or nil,
+						},
+						-- keep the pane open after any failure, so the error can be read
+						exit = { quick_exit_threshold_ms = 4294967295 },
+					},
+				},
+			},
+		})
+	end,
+})
+
+rex.bind(prefix .. "f", "popup", { command = "tmux-session-history" })
 
 rex.bind(prefix .. "[", "pane.copy_mode.enter")
