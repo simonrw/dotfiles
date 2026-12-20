@@ -703,7 +703,7 @@ vim.api.nvim_create_autocmd('User', {
             signs = true,
             underline = true,
         })
-        vim.lsp.inlay_hint.enable(false)
+        vim.lsp.inlay_hint.enable(true)
         vim.lsp.codelens.enable(false)
 
         -- TODO: make this on file open/read
