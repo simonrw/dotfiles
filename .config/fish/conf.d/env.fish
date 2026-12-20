@@ -63,6 +63,7 @@ fish_add_path /opt/homebrew/opt/gnu-sed/libexec/gnubin
 fish_add_path $BUILD_PREFIX/bin
 fish_add_path $HOME/.bin
 fish_add_path $HOME/.local/share/bob/nvim-bin
+fish_add_path "$HOME/Library/Application Support/bob/nvim-bin"
 fish_add_path /usr/local/bin
 fish_add_path $HOME/.cargo/bin
 fish_add_path $HOME/bin

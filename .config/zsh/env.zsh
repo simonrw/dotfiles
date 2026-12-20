@@ -45,7 +45,7 @@ for directory in \
     /opt/homebrew/opt/gnu-sed/libexec/gnubin \
     /opt/homebrew/opt/gawk/libexec/gnubin \
     "$BUILD_PREFIX/bin" "$HOME/.bin" "$HOME/.local/share/bob/nvim-bin" \
-    /usr/local/bin "$HOME/.cargo/bin" "$HOME/bin" "$GOPATH/bin" \
+    "$HOME/Library/Application Support/bob/nvim-bin" /usr/local/bin "$HOME/.cargo/bin" "$HOME/bin" "$GOPATH/bin" \
     "$HOME/.npm-packages/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
     [[ -d "$directory" ]] && __zsh_user_paths=("$directory" "${__zsh_user_paths[@]}")
 done
@@ -55,8 +55,7 @@ for directory in \
     /opt/homebrew/opt/grep/libexec/gnubin /opt/homebrew/opt/curl/bin \
     /opt/homebrew/opt/make/libexec/gnubin /opt/homebrew/opt/coreutils/libexec/gnubin \
     /opt/homebrew/opt/sqlite/bin "$HOME/.rd/bin" "$HOME/.config/emacs/bin" \
-    "$HOME/.antigravity/antigravity/bin" \
-    "$HOME/Library/Application Support/bob/nvim-bin"; do
+    "$HOME/.antigravity/antigravity/bin"; do
     [[ -d "$directory" ]] && __zsh_user_paths+=("$directory")
 done
 path=("${__zsh_user_paths[@]}" "$path[@]")
