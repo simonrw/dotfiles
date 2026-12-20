@@ -4,6 +4,10 @@ commands = [
     "~/.bin/rex skill setup --agent pi --agent codex --agent claude --force",
 ]
 
+[sources.mattpocock]
+repo = "https://github.com/mattpocock/skills.git"
+skills = ["skills/engineering/research"]
+
 [sources.personal]
 repo = "https://github.com/simonrw/skills.git"
 skills = ["skills/*"]
