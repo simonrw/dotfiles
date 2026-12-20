@@ -14,9 +14,9 @@ tree_sha256 = "ad29ac55e19b64482003bf9d27f32fa3b1e9445f940a3aae97784e8fe66bb09a"
 [sources.personal]
 kind = "git"
 upstream = "https://github.com/simonrw/skills.git"
-revision = "4e761bf0e3bb195a40b825acdd4c4e6d329af0d5"
+revision = "341cfa95af41dd54da1eb2811dc2b4d3bf09c3f0"
 patches = []
-tree_sha256 = "cb4867a54dd48e4d5a0b1ba2b2a8b7e52fcdfabf28645b2789320874df8942fd"
+tree_sha256 = "6129bf448da706af08baf87c4bf4b0b835c00efd5231993d2c582434f905b980"
 
 [sources.personal.skills]
 "skills/grill-me" = "grill-me"
@@ -26,6 +26,7 @@ tree_sha256 = "cb4867a54dd48e4d5a0b1ba2b2a8b7e52fcdfabf28645b2789320874df8942fd"
 "skills/pair-with-me" = "pair-with-me"
 "skills/qa-this-change" = "qa-this-change"
 "skills/readable-code" = "readable-code"
+"skills/retro" = "retro"
 "skills/review-fix-loop" = "review-fix-loop"
 "skills/spike" = "spike"
 "skills/summarise-youtube" = "summarise-youtube"
