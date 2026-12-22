@@ -153,7 +153,7 @@ cask "pocket-casts"
 cask "railwaycat/emacsmacport/emacs-mac"
 cask "reaper" if not Helpers.is_work
 cask "shotcut"
-cask "slack" if Helpers.is_work
+cask "slack"
 cask "steam" if not Helpers.is_work
 cask "t3-code@nightly"
 cask "tailscale-app"
