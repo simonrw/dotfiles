@@ -2,6 +2,7 @@ require_relative("brew_helpers")
 
 # Taps
 
+tap "anomalyco/tap", trusted: { casks: ["anomalyco/tap/spaceman"] }
 tap "cormacrelf/tap", trusted: { formulae: ["cormacrelf/tap/dark-notify"] }
 tap "docker/tap", trusted: { casks: ["docker/tap/sbx"] }
 tap "gammons/tap", trusted: { casks: ["gammons/tap/slk"] }
@@ -122,6 +123,7 @@ cask "focusrite-control-2" if not Helpers.is_work
 
 cask "1password-cli"
 cask "1password"
+cask "anomalyco/tap/spaceman"
 cask "blender"
 cask "daisydisk"
 cask "discord" if not Helpers.is_work
