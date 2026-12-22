@@ -130,7 +130,6 @@ cask "docker/tap/sbx"
 cask "dotnet-sdk"  if not Helpers.is_work # for godot-mono
 cask "firefox"
 cask "fluidvoice"
-cask "font-atkinson-hyperlegible-mono"
 cask "font-jetbrains-mono-nerd-font"
 cask "gammons/tap/slk"
 cask "ghostty"
