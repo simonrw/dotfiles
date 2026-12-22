@@ -29,5 +29,4 @@ bindKey(applications.todo, 'r')
 if intr.is_work() then
     bindKey(applications.linear, 'l')
     bindKey(applications.notes, 'e')
-    bindKey(applications.chat, 's')
 end
