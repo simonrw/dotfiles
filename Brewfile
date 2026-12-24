@@ -144,7 +144,7 @@ cask "karabiner-elements"
 cask "linear"
 cask "mitmproxy"
 cask "ngrok"
-cask "notion"
+cask "notion" if Helpers.is_work
 cask "obs"
 cask "obsidian"
 cask "ollama-app"
