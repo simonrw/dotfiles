@@ -157,7 +157,7 @@ run = "bob update stable"
 description = "Update to the latest neovim stable build"
 
 [bootstrap.macos.dock]
-autohide = false
+autohide = true
 orientation = "left"
 tilesize = 28
 magnification = false
