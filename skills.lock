@@ -1,12 +1,12 @@
 version = 1
-manifest_sha256 = "75a19e360737052c03c428bc1291d4c4d704cb91fc4014efd00ccd9d663fbc7f"
+manifest_sha256 = "447af4b4e7985e226d8f95f863671666256688b1fed94ad509a988395948ed8c"
 
 [sources.mattpocock]
 kind = "git"
 upstream = "https://github.com/mattpocock/skills.git"
-revision = "6634aff3416b6cd9cc6ac825ab68349096ff35eb"
+revision = "688f28b1fffc493a91d0d92f4a41ec1a8a853194"
 patches = []
-tree_sha256 = "ad29ac55e19b64482003bf9d27f32fa3b1e9445f940a3aae97784e8fe66bb09a"
+tree_sha256 = "dffc098d35b3f2c13d1d9ed4bf426d50393bbadc7d96956f4cc25e3e316b7a65"
 
 [sources.mattpocock.skills]
 "skills/engineering/research" = "research"
@@ -14,9 +14,9 @@ tree_sha256 = "ad29ac55e19b64482003bf9d27f32fa3b1e9445f940a3aae97784e8fe66bb09a"
 [sources.personal]
 kind = "git"
 upstream = "https://github.com/simonrw/skills.git"
-revision = "341cfa95af41dd54da1eb2811dc2b4d3bf09c3f0"
+revision = "af628ed325d1453bd68e323a1e25ec1d8a2b3a51"
 patches = []
-tree_sha256 = "6129bf448da706af08baf87c4bf4b0b835c00efd5231993d2c582434f905b980"
+tree_sha256 = "9892061f424f509d3ad6694350202e12aae6894247aff0a42cec0a4b2769f603"
 
 [sources.personal.skills]
 "skills/grill-me" = "grill-me"
