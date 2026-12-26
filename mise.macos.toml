@@ -20,6 +20,31 @@ throttle_interval = 10
 stdout_path = "~/Library/Logs/reload-theme.log"
 stderr_path = "~/Library/Logs/reload-theme.log"
 
+[bootstrap.hooks]
+# TailRemote has no Homebrew cask. Gatekeeper does not check curl downloads, so
+# verify the developer's signing team here. The app registers its own login item
+# on first launch, and updates itself.
+post-packages = '''
+# not on the work laptop
+[ "$(hostname -s)" != "walker-s" ] || exit 0
+
+app=/Applications/TailRemote.app
+[ ! -d "$app" ] || exit 0
+
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+
+curl -fsSL -o "$tmp/app.zip" https://github.com/LewisOrton/tailremote/releases/latest/download/TailRemote-arm64.zip
+ditto -xk "$tmp/app.zip" "$tmp"
+codesign --verify --deep --strict -R='anchor apple generic and certificate leaf[subject.OU] = "SM85ZMALZ9"' "$tmp/TailRemote.app"
+mv "$tmp/TailRemote.app" "$app"
+
+mkdir -p "$HOME/.local/bin"
+ln -sf "$app/Contents/MacOS/TailRemote" "$HOME/.local/bin/tailremote"
+
+open -g "$app" --args --headless
+'''
+
 [dotfiles]
 "~/.config/karabiner/karabiner.json" = { source = ".config/karabiner/karabiner.json", mode = "symlink" }
 "~/.hammerspoon" = { source = ".hammerspoon", mode = "symlink" }
