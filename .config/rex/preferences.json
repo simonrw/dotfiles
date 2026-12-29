@@ -367,7 +367,7 @@
     "Workspace.tabIconTintMode": "off",
     "Workspace.tabStyle": "horizontal",
     "Workspace.tabsFillAvailableSpace": true,
-    "Workspace.terminalAllowsLigatures": true,
+    "Workspace.terminalAllowsLigatures": false,
     "Workspace.terminalCopyAnimation": false,
     "Workspace.terminalCopyOnSelect": false,
     "Workspace.terminalCursorBlinkIntervalMilliseconds": 0,
