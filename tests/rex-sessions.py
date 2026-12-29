@@ -60,11 +60,18 @@ if name == "rex":
     elif args == ["hosts", "--json"]:
         print(json.dumps({"hosts": [{"host": {"label": "down"}}, {"host": {"label": "studio"}}]}))
     elif args == ["client", "ls", "--json"]:
-        print(json.dumps({"clients": [
-            {"client_id": "client:other", "info": {"label": "desktop"}},
-            {"client_id": "client:unnamed"},
-            {"client_id": "client:owner", "info": {"label": "laptop"}},
-        ]}))
+        clients = [
+            {"client_id": "client:other", "info": {"kind": "app", "label": "desktop"},
+             "principal": {"transport": "tailscale"}},
+            {"client_id": "client:unnamed", "principal": {"transport": "unix"}},
+            {"client_id": "client:owner", "info": {"kind": "app", "label": "laptop"},
+             "principal": {"transport": "tailscale"}},
+            {"client_id": "client:cli", "info": {"kind": "cli"}, "principal": {"transport": "unix"}},
+        ]
+        for client_id in os.getenv("TEST_LOCAL_APPS", "").split():
+            clients.append({"client_id": client_id, "info": {"kind": "app", "label": client_id},
+                            "principal": {"transport": "unix"}})
+        print(json.dumps({"clients": clients}))
     elif args[0] == "kill":
         assert any(s["session_id"] == args[1] for s in sessions), args
         state.write_text(json.dumps([s for s in sessions if s["session_id"] != args[1]]))
@@ -188,13 +195,18 @@ class RexSessions(unittest.TestCase):
         self.assertEqual(self.commands(), [
             ["rex", "ls", "--json"],
             ["rex", "new", self.label, "--cwd", str(self.worktree), "--json"],
+            ["rex", "client", "ls", "--json"],
             self.select,
         ])
 
         self.log.write_text("")
         self.run_tool("tnew", self.worktree)
         self.run_tool("worktrunk-session-hook", "pre-start", self.worktree)
-        self.assertEqual(self.commands(), [["rex", "ls", "--json"], self.select] * 2)
+        self.assertEqual(self.commands(), [
+            ["rex", "ls", "--json"],
+            ["rex", "client", "ls", "--json"],
+            self.select,
+        ] * 2)
 
         self.worktree.rmdir()
         self.run_tool("worktrunk-session-hook", "post-remove", self.worktree)
@@ -246,6 +258,18 @@ class RexSessions(unittest.TestCase):
         self.assert_popup(self.commands()[-2])
         self.assertEqual(self.commands()[-1], ["client", "client:chosen"])
         self.assertNotIn(["rex", "block", "call", "size"], self.commands())
+
+    def test_actions_target_the_local_app_outside_rex(self):
+        self.env["TEST_LOCAL_APPS"] = "client:local"
+        self.run_tool("tnew", self.worktree)
+        self.assertEqual(self.commands()[-2:], [self.select, ["client", "client:local"]])
+
+        for local_apps in ["", "client:local client:beta"]:
+            with self.subTest(local_apps=local_apps):
+                self.env["TEST_LOCAL_APPS"] = local_apps
+                self.log.write_text("")
+                self.run_tool("tnew", self.worktree)
+                self.assertEqual(self.commands()[-1], self.select)
 
     def test_nested_backends_keep_precedence(self):
         for marker, value, backend in [("TMUX", "/tmp/tmux", "tmux"), ("HERDR_ENV", "1", "herdr")]:

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run `rex do` against the app driving the current terminal block.
+# Run `rex do` against the app driving the current terminal block, or outside
+# rex, the app running on this machine.
 #
 # usage: rex-do [-S HOST] ARGS...
 #
@@ -14,10 +15,18 @@ if [[ "${1:-}" == "-S" ]]; then
 fi
 
 # rex cannot choose between several connected apps
-if [[ -n "${REX_BLOCK:-}" && -z "${REX_CLIENT:-}" ]]; then
-    owner="$(rex block call size | jq -r '.owner // empty')" || owner=""
-    if [[ -n "$owner" ]]; then
-        export REX_CLIENT="$owner"
+if [[ -z "${REX_CLIENT:-}" ]]; then
+    if [[ -n "${REX_BLOCK:-}" ]]; then
+        client="$(rex block call size | jq -r '.owner // empty')" || client=""
+    else
+        # apps on other machines connect over the network, not the unix socket
+        client="$(rex client ls --json | jq -r '
+            [.clients[] | select(.info.kind == "app" and .principal.transport == "unix").client_id]
+            | if length == 1 then .[0] else empty end')" || client=""
+    fi
+
+    if [[ -n "$client" ]]; then
+        export REX_CLIENT="$client"
     fi
 fi
 
