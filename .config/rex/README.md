@@ -35,5 +35,5 @@ For testing against a disposable domain or another manifest:
 
 ```sh
 python3 .config/rex/preferences.py export --domain com.example.test --manifest /tmp/preferences.json
-python3 tests/rex-preferences.py
+uvx pytest tests/test_rex_preferences.py
 ```

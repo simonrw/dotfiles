@@ -103,7 +103,7 @@ The launchd service should exit successfully after publishing, rather than stay
 running. `ssh-add -l` exits 1 for a reachable agent with no keys and 2 when it
 cannot connect.
 
-Run the isolated integration tests with `python3 tests/macos-ssh-agent.py`.
+Run the isolated integration tests with `uvx pytest tests/test_macos_ssh_agent.py`.
 
 ## Rollback
 

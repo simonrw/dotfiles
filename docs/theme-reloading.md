@@ -36,7 +36,7 @@ Fish is not changed by this integration. There is no hard-coded shell restart co
 ## Checks
 
 ```sh
-python3 tests/reload-theme.py -v
+uvx pytest tests/test_reload_theme.py -v
 ```
 
 The tests use a temporary home and a private tmux server. They cover light/dark transitions across sessions, repainting partially typed input, preserving autosuggestions and cursor position, deferring updates during commands, stale readers, and updates without tmux. They do not switch the real system appearance or signal your editors.

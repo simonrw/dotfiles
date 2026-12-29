@@ -1,4 +1,4 @@
-"""Run with: python3 .bin/test_mux_bsp_split.py"""
+"""Run with: uvx pytest tests/test_mux_bsp_split.py"""
 
 import json
 import os
