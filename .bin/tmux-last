@@ -1,17 +1,25 @@
 #!/usr/bin/env bash
+# Return to the last used session.
 
 set -euo pipefail
 
-SESSION_NAME="$(tmux ls -F '#S #{session_activity}' | sort -n -k 2 | tail -n 1 | awk '{print $1}')"
-if [ ! -z "${SESSION_NAME}" ]; then
-    if [ ! -z "${TMUX:-}" ]; then
-        CURRENT_SESSION="$(tmux display-message -p '#S')"
-        if [ "${CURRENT_SESSION}" = "${SESSION_NAME}" ]; then
-            tmux switch-client -l
-        else
-            tmux switch-client -t "${SESSION_NAME}"
-        fi
-    else
-        tmux attach -t "${SESSION_NAME}"
+last_tmux_session() {
+    SESSION_NAME="$(tmux ls -F '#{session_activity} #S' | sort -n -r | head -n 1 | cut -d ' ' -f 2-)"
+    if [[ -z "$SESSION_NAME" ]]; then
+        return
     fi
-fi
+
+    if [[ -z "${TMUX:-}" ]]; then
+        tmux attach -t "=$SESSION_NAME"
+    elif [[ "$(tmux display-message -p '#S')" == "$SESSION_NAME" ]]; then
+        tmux switch-client -l
+    else
+        tmux switch-client -t "=$SESSION_NAME"
+    fi
+}
+
+case "$(mux-backend)" in
+    tmux) last_tmux_session ;;
+    herdr) ~/.config/herdr/plugins/last-focus/last-focus last-workspace ;;
+    rex) rex-do ~/.config/rex/init.lua --action last scope=session ;;
+esac

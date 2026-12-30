@@ -2,6 +2,7 @@
 
 import argparse
 import os
+import subprocess
 from pathlib import Path
 
 NOTES_PATH = Path.home() / "notes.md"
@@ -14,10 +15,18 @@ parser = argparse.ArgumentParser(
     usage="Open notes file",
     description=description,
 )
-parser.add_argument("-T", "--no-tmux", action="store_true", default=False, help="If in a tmux session, open the file in this pane")
+parser.add_argument("-T", "--no-popup", action="store_true", default=False, help="Open the file in this pane rather than a popup")
 args = parser.parse_args()
 
-if "TMUX" in os.environ and not args.no_tmux:
+editor = f"nvim -c 'normal G' {NOTES_PATH}"
+
+# Herdr can only open popups from its own key bindings.
+can_popup = "TMUX" in os.environ or "REX_BLOCK" in os.environ
+backend = None
+if can_popup and not args.no_popup:
+    backend = subprocess.check_output(["mux-backend"], text=True).strip()
+
+if backend == "tmux":
     cmd = [
         "tmux",
         "display-popup",
@@ -30,8 +39,11 @@ if "TMUX" in os.environ and not args.no_tmux:
         "notes",
         "-b",  # border style
         "rounded",
-        f"nvim -c 'normal G' {NOTES_PATH}",
+        editor,
     ]
+elif backend == "rex":
+    config = Path.home() / ".config/rex/init.lua"
+    cmd = ["rex-do", str(config), "--action", "popup", f"command={editor}", "size=0.95"]
 else:
     cmd = ["nvim", "-c", "normal G", str(NOTES_PATH)]
 os.execvp(cmd[0], cmd)

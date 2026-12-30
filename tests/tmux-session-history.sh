@@ -36,20 +36,29 @@ chmod +x "$TMP/stub"
 for command in is-dark-theme tmux herdr fzf tat; do
   ln -s stub "$TMP/$command"
 done
+ln -s "$ROOT/.bin/mux-backend" "$TMP/mux-backend"
 
-export PATH="$TMP:$PATH" TEST_LOG="$TMP/themes" HERDR_ENV=1
+unset TMUX HERDR_ENV REX_BLOCK
+export PATH="$TMP:$PATH" TEST_LOG="$TMP/themes"
 export TEST_SELECTIONS="$TMP/selections" TEST_INPUT="$TMP/input"
 export HERDR_PLUGIN_STATE_DIR="$TMP/state" HERDR_BIN_PATH="$TMP/herdr"
 mkdir -p "$HERDR_PLUGIN_STATE_DIR"
 printf '{"workspace":{"current":"w2","previous":"w3"},"tabs":{}}\n' > "$HERDR_PLUGIN_STATE_DIR/focus-history.json"
 # Keep the inherited theme stale while switching the system theme between runs.
 export FZF_DEFAULT_OPTS='--color dark --layout=reverse'
-for SESSION_BACKEND in tmux herdr; do
-  export SESSION_BACKEND
+# The running multiplexer is used whatever the default is.
+export SESSION_BACKEND=rex
+for BACKEND in tmux herdr; do
+  if [[ "$BACKEND" == tmux ]]; then
+    export TMUX=/tmp/tmux
+  else
+    unset TMUX
+    export HERDR_ENV=1
+  fi
   for TEST_THEME in light dark light; do
     export TEST_THEME
     bash "$ROOT/.bin/tmux-session-history"
-    if [[ "$SESSION_BACKEND" == tmux ]]; then
+    if [[ "$BACKEND" == tmux ]]; then
       printf 'newest\nmiddle\noldest\n' > "$TMP/expected-input"
     else
       printf 'newest\tw2\nmiddle\tw3\noldest\tw1\n' > "$TMP/expected-input"

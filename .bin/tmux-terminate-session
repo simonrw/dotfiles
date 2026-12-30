@@ -1,41 +1,45 @@
 #!/usr/bin/env bash
+# Terminate every session named NAME, or without NAME, the ones chosen with fzf.
+#
+# usage: tmux-terminate-session [NAME]
 
 set -euo pipefail
 
-function tmux-kill-sessions() {
-    SESSION="$(tmux list-sessions -F '#S' | fzf-tmux -m)"
-    if [ -z "$SESSION" ]; then
-        echo "No session selected" >&2
-        return
-    fi
+BACKEND="$(mux-backend)"
 
-    for name in ${SESSION[@]}; do
-        tmux kill-session -t "$name"
-    done
-}
-
-function rex-kill-sessions() {
-    SESSION_IDS=$(rex session list --json \
-        | jq -r '.sessions[] | "\(.session_id)\t\(.label)"' \
-        | fzf -m --delimiter='\t' --with-nth=2 \
-        | cut -f1)
-    if [ -z "$SESSION_IDS" ]; then
-        echo "No session selected" >&2
-        return
-    fi
-
-    # shellcheck disable=SC2086
-    rex session kill $SESSION_IDS
-}
-
-main() {
-    case "$SESSION_BACKEND" in
-        tmux) tmux-kill-sessions ;;
-        rex) rex-kill-sessions ;;
-        *)
-            echo "Unknown session: '${SESSION_BACKEND}'" >&2
-            exit 1
+# Print "session ID, name" rows.
+list_sessions() {
+    case "$BACKEND" in
+        tmux)
+            # tmux fails when no server is running
+            tmux list-sessions -F $'#{session_id}\t#S' 2>/dev/null || true
+            ;;
+        herdr)
+            herdr workspace list \
+                | jq -r '.result.workspaces[] | [.workspace_id, .label] | @tsv'
+            ;;
+        rex)
+            rex ls --json | jq -r '.sessions[] | [.session_id, .label] | @tsv'
+            ;;
     esac
 }
 
-main
+kill_session() {
+    case "$BACKEND" in
+        tmux) tmux kill-session -t "$1" ;;
+        herdr) herdr workspace close "$1" ;;
+        rex) rex kill "$1" ;;
+    esac
+}
+
+SESSIONS="$(list_sessions)"
+
+if [[ $# -gt 0 ]]; then
+    SELECTED="$(NAME="$1" awk -F '\t' '$2 == ENVIRON["NAME"]' <<< "$SESSIONS")"
+else
+    SELECTED="$(fzf -m --delimiter=$'\t' --with-nth=2 <<< "$SESSIONS")" || exit 0
+fi
+
+while IFS=$'\t' read -r id _; do
+    [[ -z "$id" ]] || kill_session "$id"
+done <<< "$SELECTED"

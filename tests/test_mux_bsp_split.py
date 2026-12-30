@@ -102,13 +102,14 @@ class BspSplitTest(unittest.TestCase):
                 }
             ),
         ]
-        for args, env, target in [
-            ([], {"HERDR_ENV": "1"}, ["--current"]),
-            (["--backend", "herdr", "w1:p2"], {"TMUX": "/socket"}, ["--pane", "w1:p2"]),
+        for args, env, detected, target in [
+            ([], {"HERDR_ENV": "1"}, ["herdr\n"], ["--current"]),
+            (["--backend", "herdr", "w1:p2"], {"TMUX": "/socket"}, [], ["--pane", "w1:p2"]),
         ]:
             reads, call = self.invoke(
-                args, {**env, "HERDR_BIN_PATH": "/custom/herdr"}, responses
+                args, {**env, "HERDR_BIN_PATH": "/custom/herdr"}, detected + responses
             )
+            reads = reads[len(detected):]
             self.assertEqual(
                 reads[0].args[0], ["/custom/herdr", "pane", "current", *target]
             )
@@ -134,9 +135,9 @@ class BspSplitTest(unittest.TestCase):
             )
             self.assertEqual(call.kwargs, {"check": True})
 
-    def test_no_backend(self):
+    def test_unsupported_backend(self):
         with self.assertRaises(SystemExit) as error, patch("sys.stderr"):
-            self.invoke([], {}, [])
+            self.invoke([], {}, ["rex\n"])
         self.assertEqual(error.exception.code, 2)
 
 

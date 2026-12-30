@@ -7,17 +7,7 @@ if is-dark-theme; then
   FZF_THEME=dark
 fi
 
-if [[ -z "${SESSION_BACKEND:-}" ]]; then
-  if [[ "${HERDR_ENV:-}" == "1" ]]; then
-    SESSION_BACKEND="herdr"
-  elif [[ -n "${TMUX:-}" ]]; then
-    SESSION_BACKEND="tmux"
-  elif [[ -n "${REX_BLOCK:-}" ]]; then
-    SESSION_BACKEND="rex"
-  else
-    SESSION_BACKEND="herdr"
-  fi
-fi
+BACKEND="$(mux-backend)"
 
 # Print "display name, session ID, host" rows for this server, then for each host that answers.
 list_rex_sessions() {
@@ -31,7 +21,7 @@ list_rex_sessions() {
   wait
 }
 
-case "${SESSION_BACKEND}" in
+case "$BACKEND" in
   herdr)
     HERDR="${HERDR_BIN_PATH:-herdr}"
     HISTORY="$(cd "$(dirname "$(readlink -f "$0")")/../.config/herdr/plugins/last-focus" && pwd)/last-focus"
@@ -69,9 +59,5 @@ case "${SESSION_BACKEND}" in
     SESSION_NAME="$(tmux ls -F "#{session_activity} #S" | sort -n -r | awk '{print $2}' | fzf --color="${FZF_THEME}" --layout=default --no-sort)" || exit 0
     [[ -n "${SESSION_NAME}" ]] || exit 0
     tat "${SESSION_NAME}"
-    ;;
-  *)
-    printf 'Unknown session history backend: %s\n' "${SESSION_BACKEND}" >&2
-    exit 1
     ;;
 esac

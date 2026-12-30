@@ -1,18 +1,31 @@
 #!/usr/bin/env bash
+# Choose a word from the panes in the current tab.
 
 set -euo pipefail
 
-function print_all_panes() {
-    for pane_id in $(tmux list-panes -F '#{pane_id}'); do
-        tmux capture-pane -p -J -S 0 -E - -t "$pane_id" | tr ' ' '\n' | sort -u | rg '[a-zA-Z0-9]+'
-    done
+# Print the visible text of every pane in the current tab.
+print_all_panes() {
+    case "$(mux-backend)" in
+        tmux)
+            tmux list-panes -F '#{pane_id}' \
+                | xargs -I {} tmux capture-pane -p -J -S 0 -E - -t {}
+            ;;
+        herdr)
+            herdr pane list \
+                | jq -r --arg tab "$HERDR_TAB_ID" '.result.panes[] | select(.tab_id == $tab) | .pane_id' \
+                | xargs -I {} herdr pane read {} --source visible
+            ;;
+        rex)
+            # rex prints the whole scrollback, so keep about a screenful
+            rex api call -s "$REX_BLOCK" session.view \
+                | jq -r --arg block "$REX_BLOCK" '
+                    .windows[]
+                    | [.layers[].blocks[] | select(.creator_name == "com.superlogical.terminal").block_id]
+                    | select(index($block))[]' \
+                | xargs -I {} sh -c 'rex capture -b "$1" --trim --unwrap | tail -n 100' _ {}
+            ;;
+    esac
 }
 
-function main() {
-    local value=$(print_all_panes | fzf-tmux --height 20 --layout reverse --no-sort)
-    echo -n $value
-}
-
-
-main "$@"
-
+value="$(print_all_panes | tr -s '[:space:]' '\n' | rg '[a-zA-Z0-9]+' | sort -u | fzf-tmux --height 20 --layout reverse --no-sort)"
+echo -n "$value"

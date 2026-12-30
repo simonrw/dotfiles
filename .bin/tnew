@@ -1,152 +1,125 @@
 #!/usr/bin/env python3
+"""
+Open the multiplexer session for a directory, creating whatever is missing.
 
+usage: tnew [PATH] [-- COMMAND...]
 
-import argparse
+With COMMAND, type it into the shell of a new tab in that session.
+"""
+
 import json
-import logging
 import os
+import shlex
 import subprocess as sp
+import sys
 from pathlib import Path
 
-logging.basicConfig(level=logging.WARNING)
-logger = logging.getLogger("tnew")
+
+def run(*command: str) -> str:
+    """Return the output of a command, or exit with whatever it reported."""
+    result = sp.run(command, stdout=sp.PIPE, text=True)
+    if result.returncode != 0:
+        # herdr reports errors on stdout
+        sys.exit(result.stdout.strip() or f"{shlex.join(command)} failed")
+    return result.stdout.rstrip("\n")
 
 
-def list_sessions():
-    try:
-        sessions = run_tmux("ls", "-F", "#S")
-    except sp.CalledProcessError:
-        return []
-
-    yield from sessions.split()
+def can_attach() -> bool:
+    """Worktree hooks and agents have no terminal to hand over."""
+    return sys.stdin.isatty()
 
 
-def session_exists(session_name):
-    logger.debug(f"looking for session {session_name}")
-    for session in list_sessions():
-        if session_name == session:
-            logger.debug(f"found session {session_name}")
-            return True
-    logger.debug(f"cannot find session {session_name}")
-    return False
+def open_tmux(label: str, path: Path, command: str) -> None:
+    # without "=", tmux also accepts a session whose name starts with the label
+    session = f"={label}"
 
+    exists = sp.run(["tmux", "has-session", "-t", session], stderr=sp.DEVNULL)
+    if exists.returncode != 0:
+        run("tmux", "new-session", "-d", "-s", label, "-c", str(path))
 
-def attach_to_session(session_name, exec):
-    logger.debug(f"attaching to session {session_name}")
-    run_tmux("attach", "-t", session_name, exec=exec)
+    if command:
+        pane = run(
+            "tmux", "new-window", "-P", "-F", "#{pane_id}",
+            "-t", f"{session}:", "-c", str(path),
+        )
+        run("tmux", "send-keys", "-t", pane, "-l", command)
+        run("tmux", "send-keys", "-t", pane, "Enter")
 
-
-def create_session(session_name: str, path: str):
-    logger.debug(f"creating new session {session_name}")
-    run_tmux("new-session", "-d", "-s", session_name, "-c", path)
-
-
-def switch_client(session_name, exec):
-    logger.debug(f"switching to session {session_name}")
-    run_tmux("switch-client", "-t", session_name, exec=exec)
-
-
-def run_tmux(*args, exec=False):
-    cmd = [
-        "tmux",
-    ] + list(args)
-    logger.debug(f"running command: {cmd}")
-
-    if exec:
-        os.execvp(cmd[0], cmd)
-    else:
-        proc = sp.run(cmd, check=True, stdout=sp.PIPE)
-        return proc.stdout.decode("utf8")
-
-
-def session_backend():
-    if os.getenv("HERDR_ENV") == "1":
-        return "herdr"
     if os.getenv("TMUX"):
-        return "tmux"
-    if os.getenv("REX_BLOCK"):
-        return "rex"
-    return os.getenv("SESSION_BACKEND", "herdr")
+        os.execvp("tmux", ["tmux", "switch-client", "-t", session])
+    elif can_attach():
+        os.execvp("tmux", ["tmux", "attach-session", "-t", session])
 
 
-def create_herdr_workspace(path):
-    label = sp.check_output(
-        ["mux-session-name", "--backend", "herdr", str(path)], text=True
-    ).rstrip("\n")
-    cmd = [
-        "herdr",
-        "workspace",
-        "create",
-        "--cwd",
-        str(path),
-        "--focus",
-        "--label",
-        label,
-    ]
-    logger.debug(f"running command: {cmd}")
-    sp.run(cmd, check=True)
+def open_herdr(label: str, path: Path, command: str) -> None:
+    workspaces = json.loads(run("herdr", "workspace", "list"))["result"]["workspaces"]
+    workspace_id = next(
+        (w["workspace_id"] for w in workspaces if w["label"] == label), None
+    )
 
-    if os.getenv("HERDR_ENV") != "1":
+    if workspace_id is None:
+        created = run(
+            "herdr", "workspace", "create",
+            "--cwd", str(path), "--label", label, "--focus",
+        )
+        workspace_id = json.loads(created)["result"]["workspace"]["workspace_id"]
+    else:
+        run("herdr", "workspace", "focus", workspace_id)
+
+    if command:
+        tab = run(
+            "herdr", "tab", "create",
+            "--workspace", workspace_id, "--cwd", str(path), "--focus",
+        )
+        pane_id = json.loads(tab)["result"]["root_pane"]["pane_id"]
+        run("herdr", "pane", "run", pane_id, command)
+
+    if os.getenv("HERDR_ENV") != "1" and can_attach():
         os.execvp("herdr", ["herdr"])
 
 
-def create_rex_session(path):
-    label = sp.check_output(
-        ["mux-session-name", "--backend", "rex", str(path)], text=True
-    ).rstrip("\n")
-    sessions = json.loads(sp.check_output(["rex", "ls", "--json"], text=True))[
-        "sessions"
-    ]
-    session_id = next(
-        (session["session_id"] for session in sessions if session["label"] == label),
-        None,
-    )
+def open_rex(label: str, path: Path, command: str) -> None:
+    sessions = json.loads(run("rex", "ls", "--json"))["sessions"]
+    session_id = next((s["session_id"] for s in sessions if s["label"] == label), None)
+
     if session_id is None:
-        session = json.loads(
-            sp.check_output(
-                ["rex", "new", label, "--cwd", str(path), "--json"], text=True
-            )
+        created = run("rex", "new", label, "--cwd", str(path), "--json")
+        session_id = json.loads(created)["session_id"]
+
+    if command:
+        shell = {
+            "flavor": "com.superlogical.terminal.shell",
+            "options": {"cwd": str(path)},
+        }
+        window = run(
+            "rex", "api", "call", "-s", session_id,
+            "session.new_window", json.dumps({"layout": {"block": shell}}),
         )
-        session_id = session["session_id"]
+        block_id = json.loads(window)["block_ids"][0]
+        run("rex", "send", "-b", block_id, command)
+        run("rex", "send-key", "-b", block_id, "enter")
+
     os.execvp("rex-do", ["rex-do", "session.select", f"session_id={session_id}"])
 
 
-parser = argparse.ArgumentParser()
-parser.add_argument("path", nargs="?", type=Path, default=Path.cwd())
-parser.add_argument("-v", "--verbose", action="count", default=0)
-args = parser.parse_args()
+def main() -> None:
+    args = sys.argv[1:]
+    command = []
+    if "--" in args:
+        separator = args.index("--")
+        args, command = args[:separator], args[separator + 1 :]
 
-if args.verbose == 1:
-    logger.setLevel(logging.INFO)
-elif args.verbose > 1:
-    logger.setLevel(logging.DEBUG)
+    if len(args) > 1 or any(arg.startswith("-") for arg in args):
+        sys.exit(__doc__)
 
-args.path.mkdir(exist_ok=True, parents=True)
+    path = Path(os.path.abspath(args[0] if args else "."))
+    path.mkdir(exist_ok=True, parents=True)
 
-backend = session_backend()
+    open_session = {"tmux": open_tmux, "herdr": open_herdr, "rex": open_rex}
+    open_session[run("mux-backend")](
+        run("mux-session-name", str(path)), path, shlex.join(command)
+    )
 
-if backend == "herdr":
-    create_herdr_workspace(args.path.resolve())
-elif backend == "rex":
-    create_rex_session(args.path.resolve())
-elif backend == "tmux":
-    tmux_name = sp.check_output(
-        ["mux-session-name", "--backend", "tmux", str(args.path)], text=True
-    ).rstrip("\n")
 
-    if os.getenv("TMUX"):
-        logger.debug("in tmux session")
-        if session_exists(tmux_name):
-            switch_client(tmux_name, exec=True)
-        else:
-            create_session(tmux_name, str(args.path))
-            switch_client(tmux_name, exec=True)
-    else:
-        logger.debug("not in tmux session")
-        if session_exists(tmux_name):
-            attach_to_session(tmux_name, exec=True)
-        else:
-            create_session(tmux_name, str(args.path))
-            attach_to_session(tmux_name, exec=True)
-else:
-    parser.error(f"unknown session backend: {backend}")
+if __name__ == "__main__":
+    main()

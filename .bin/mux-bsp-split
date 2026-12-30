@@ -38,16 +38,12 @@ def main():
     parser.add_argument(
         "--backend",
         choices=("tmux", "herdr"),
-        default="tmux"
-        if os.getenv("TMUX")
-        else "herdr"
-        if os.getenv("HERDR_ENV") == "1"
-        else None,
     )
     parser.add_argument("-p", "--print-only", action="store_true", default=False)
     parser.add_argument("pane_id", nargs="?")
     args = parser.parse_args()
-    if args.backend == "tmux":
+    backend = args.backend or subprocess.check_output(["mux-backend"], text=True).strip()
+    if backend == "tmux":
         pane_id = args.pane_id or os.getenv("TMUX_PANE")
         if not pane_id:
             parser.error("a tmux pane ID is required")
@@ -75,7 +71,7 @@ def main():
             "-c",
             "#{pane_current_path}",
         ]
-    elif args.backend == "herdr":
+    elif backend == "herdr":
         herdr = os.getenv("HERDR_BIN_PATH") or "herdr"
         target = ["--pane", args.pane_id] if args.pane_id else ["--current"]
         pane = json.loads(
@@ -110,7 +106,7 @@ def main():
         if cwd := pane.get("foreground_cwd") or pane.get("cwd"):
             command += ["--cwd", cwd]
     else:
-        parser.error("run inside tmux or Herdr, or specify --backend and a pane ID")
+        parser.error(f"{backend} is not supported; run inside tmux or Herdr, or specify --backend and a pane ID")
     subprocess.run(command, check=True)
 
 

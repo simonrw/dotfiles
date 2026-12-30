@@ -29,10 +29,6 @@ create_git_project() {
     git commit -m 'Initial commit'
 }
 
-spawn_tmux_session() {
-    tmux new -s `basename $(pwd)`
-}
-
 construct_setup_file() {
     PROJECT_NAME="${1}"
     PYTHON_MODULE="`python_module ${PROJECT_NAME}`"
@@ -57,7 +53,7 @@ construct_project() {
     initialise_subdirs "${PROJECT_NAME}"
     construct_setup_file "${PROJECT_NAME}"
     create_git_project
-    spawn_tmux_session
+    tnew
 }
 
 main() {

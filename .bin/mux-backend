@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Print the multiplexer to act on: tmux, herdr or rex.
+#
+# The multiplexer running this shell wins. Outside one, $SESSION_BACKEND decides.
+
+set -euo pipefail
+
+if [[ "${HERDR_ENV:-}" == "1" ]]; then
+    backend=herdr
+elif [[ -n "${TMUX:-}" ]]; then
+    backend=tmux
+elif [[ -n "${REX_BLOCK:-}" ]]; then
+    backend=rex
+else
+    backend="${SESSION_BACKEND:-herdr}"
+fi
+
+case "$backend" in
+    tmux | herdr | rex) printf '%s\n' "$backend" ;;
+    *)
+        printf 'Unknown session backend: %s\n' "$backend" >&2
+        exit 1
+        ;;
+esac

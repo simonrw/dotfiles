@@ -87,8 +87,11 @@ elif name == "fzf":
         sys.exit(130)
     print(chosen[0])
 elif name == "tmux":
-    if args == ["ls", "-F", "#S"]:
+    if args[0] == "has-session":
         sys.exit(1)
+elif name == "herdr":
+    if args == ["workspace", "list"]:
+        print(json.dumps({"result": {"workspaces": [{"workspace_id": "w1", "label": os.environ["TEST_LABEL"]}]}}))
 '''
 
 
@@ -115,7 +118,7 @@ class RexSessions(unittest.TestCase):
         for name in ["rex", "tmux", "herdr", "is-dark-theme", "fzf"]:
             (self.bin / name).symlink_to(stub)
         (self.bin / "mux-session-name").symlink_to(self.binary)
-        for name in ["tnew", "rex-do"]:
+        for name in ["tnew", "rex-do", "mux-backend", "tmux-terminate-session"]:
             (self.bin / name).symlink_to(ROOT / ".bin" / name)
         self.state = self.home / "sessions.json"
         self.state.write_text("[]")
@@ -132,12 +135,14 @@ class RexSessions(unittest.TestCase):
         )
         self.worktree = self.home / "project-feature.with: spaces"
         self.label = f"{self.home.name}/project-feature-with-spaces"
+        self.env["TEST_LABEL"] = self.label
         self.select = ["rex", "do", "session.select", "session_id=session:new"]
 
     def run_tool(self, tool, *args, success=True):
         command = [str(ROOT / ".bin" / tool), *map(str, args)]
         result = subprocess.run(
-            command, cwd=self.home, env=self.env, capture_output=True, text=True, timeout=10,
+            command, cwd=self.home, env=self.env, stdin=subprocess.DEVNULL,
+            capture_output=True, text=True, timeout=10,
         )
         if success:
             self.assertEqual(result.returncode, 0, result.stderr)
