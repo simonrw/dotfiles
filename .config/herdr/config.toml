@@ -19,6 +19,7 @@ reload_config = ""
 detach = "prefix+d"
 open_notification_target = ""
 workspace_picker = "prefix+w"
+previous_workspace = "prefix+9"
 next_workspace = "prefix+0"
 previous_agent = "prefix+shift+p"
 next_agent = "prefix+shift+n"
@@ -26,15 +27,32 @@ new_tab = "prefix+c"
 # Use last-focus actions below to record every next/previous switch.
 previous_tab = ""
 next_tab = ""
-switch_tab = "prefix+1..9"
+# prefix+9 is previous_workspace, and Herdr has no 1..8 range.
+switch_tab = [
+  "prefix+1", "prefix+2", "prefix+3", "prefix+4",
+  "prefix+5", "prefix+6", "prefix+7", "prefix+8",
+]
 focus_pane_left = "prefix+h"
 focus_pane_down = "prefix+j"
 focus_pane_up = "prefix+k"
 focus_pane_right = "prefix+l"
-split_vertical = ""
+last_pane = "prefix+ctrl+o"
+resize_pane_left = "prefix+shift+h"
+resize_pane_down = "prefix+shift+j"
+resize_pane_up = "prefix+shift+k"
+resize_pane_right = "prefix+shift+l"
+split_vertical = "prefix+|"
 split_horizontal = "prefix+minus"
 zoom = "prefix+z"
 goto = ""
+settings = ""
+toggle_sidebar = "prefix+y"
+
+[[keys.command]]
+key = "prefix+s"
+type = "shell"
+command = '"$HERDR_BIN_PATH" pane send-keys "$HERDR_ACTIVE_PANE_ID" ctrl+s'
+description = "send ctrl+s to the pane"
 
 [[keys.command]]
 key = "prefix+r"
@@ -51,7 +69,7 @@ description = "BSP split into equal panes"
 [[keys.command]]
 key = "prefix+f"
 type = "popup"
-command = "SESSION_BACKEND=herdr ~/.bin/tmux-session-history"
+command = "~/.bin/tmux-session-history"
 description = "switch workspace"
 width = "80%"
 height = "80%"
@@ -93,7 +111,7 @@ command = "dotfiles.last-focus.last-workspace"
 description = "switch to last workspace"
 
 [[keys.command]]
-key = "prefix+y"
+key = "prefix+b"
 type = "shell"
 command = "\"$HERDR_BIN_PATH\" pane move \"$HERDR_ACTIVE_PANE_ID\" --new-tab --focus"
 description = "move pane to new tab"
@@ -115,7 +133,7 @@ height = "98%"
 [[keys.command]]
 key = "prefix+a"
 type = "popup"
-command = "SESSION_BACKEND=herdr listprojects"
+command = "listprojects"
 width = "90%"
 height = "70%"
 
