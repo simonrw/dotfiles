@@ -8,6 +8,7 @@ tap "gammons/tap", trusted: { casks: ["gammons/tap/slk"] }
 tap "railwaycat/emacsmacport", trusted: { casks: ["railwaycat/emacsmacport/emacs-mac"] }
 tap "rjyo/moshi", trusted: { formulae: ["rjyo/moshi/moshi-hook"] }
 tap "simonrw/tap", trusted: true
+tap "hammerspoon/tap", trusted: { casks: ["hammerspoon/tap/hammerspoon2"] }
 
 # Brews
 
@@ -136,7 +137,7 @@ cask "ghostty"
 cask "gimp"
 cask "godot-mono" if not Helpers.is_work
 cask "google-drive" if Helpers.is_work
-cask "hammerspoon"
+cask "hammerspoon/tap/hammerspoon2"
 cask "helium-browser"
 cask "iina"
 cask "inkscape"

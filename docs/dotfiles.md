@@ -21,11 +21,11 @@ Do not use `--force` during a normal apply or cutover. A conflict should stop th
 
 ## Ownership inventory
 
-The resolved inventory has 62 common declarations, 10 macOS declarations, and 7 Linux declarations.
+The resolved inventory has 62 common declarations, 9 macOS declarations, and 7 Linux declarations.
 
 Common ownership includes shell entry points, `.bin`, selected Claude and Codex files, editor and terminal configuration, Git and SSH configuration, and explicitly selected children of `.config`. Directories with runtime neighbors use child declarations. Examples include Fish without `fish_variables`, Herdr without session files and logs, jj without `repos`, and Zed without `settings.json` or `prompts`.
 
-macOS adds Karabiner, Hammerspoon, the Pi macOS theme extension, VS Code and Cursor settings, Firefox, claude-session-monitor, and sapling paths below `Library`.
+macOS adds Karabiner, Hammerspoon (`~/.hammerspoon` for v1, `~/.config/hammerspoon2` for v2), the Pi macOS theme extension, VS Code and Cursor settings, Firefox, claude-session-monitor, and sapling paths below `Library`.
 
 Linux adds fontconfig, Hyprland, Sway, systemd, Waybar, desktop portal configuration, and the Helium desktop entry below `.local`.
 
