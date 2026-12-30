@@ -28,7 +28,46 @@ for key, direction in pairs({ h = "left", j = "down", k = "up", l = "right" }) d
 	rex.bind(prefix .. "shift+" .. key, "pane.resize", { direction = direction, amount = 5 })
 end
 
-rex.bind(prefix .. "r", "client.config.reload")
+rex.action({
+	name = "reload",
+	title = "Reload Config and Application Themes",
+	run = function()
+		rex.client.queue("client.config.reload")
+		rex.exec.start({ "zsh", "-lc", "~/.bin/reload-theme" }, { detach = true })
+	end,
+})
+
+rex.bind(prefix .. "r", "reload")
+
+-- Return to the pane, tab or session that had focus before the current one.
+rex.action({
+	name = "last",
+	title = "Focus Last Pane, Tab or Session",
+	args = { scope = "string" },
+	run = function(ctx, args)
+		local tab = rex.session.view().active_window_id
+		local filters = {
+			pane = { window_id = tab },
+			tab = { session_id = ctx.session_id, not_window_id = tab },
+			session = { not_session_id = ctx.session_id },
+		}
+		local filter = filters[args.scope] or error("scope must be pane, tab or session", 0)
+
+		local last = rex.call("focus_history.reverse", filter)
+		if last and last.reversed then
+			-- the server moves focus, but the app may still be showing another session
+			rex.client.queue("session.select", { session_id = last.session_id, window_id = last.window_id })
+		end
+	end,
+})
+
+rex.bind(prefix .. "ctrl+o", "last", { scope = "pane" })
+rex.bind(prefix .. "ctrl+j", "last", { scope = "tab" })
+rex.bind(prefix .. "ctrl+s", "last", { scope = "tab" })
+rex.bind(prefix .. "ctrl+l", "last", { scope = "session" })
+
+rex.bind(prefix .. "shift+p", "pane.move_to_tab")
+rex.bind(prefix .. "y", "client.sidebar.activity.toggle")
 
 -- Run a command in a centred floating pane, in the focused pane's directory.
 -- size is the fraction of the window's width and height to fill.
@@ -66,6 +105,7 @@ rex.action({
 	end,
 })
 
+rex.bind(prefix .. "a", "popup", { command = "listprojects" })
 rex.bind(prefix .. "f", "popup", { command = "tmux-session-history" })
 rex.bind(prefix .. "o", "popup", { command = "lazygit", size = 0.95 })
 rex.bind(prefix .. "u", "popup", { command = "jjui", size = 0.95 })
