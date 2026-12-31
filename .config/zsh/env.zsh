@@ -37,6 +37,7 @@ export HOMEBREW_FORCE_BREWED_CURL=1
 export CLAUDE_CODE_NO_FLICKER=1
 export CLAUDE_MONITOR_URL=https://csm.tortoise-bearded.ts.net
 export DOCKER_CLI_HINTS=false
+export COLORTERM=truecolor
 
 # fish_add_path prepends each entry in turn, only when the directory exists.
 typeset -U path
