@@ -39,28 +39,33 @@ export CLAUDE_MONITOR_URL=https://csm.tortoise-bearded.ts.net
 export DOCKER_CLI_HINTS=false
 export COLORTERM=truecolor
 
-# fish_add_path prepends each entry in turn, only when the directory exists.
+# Highest priority first. (N-/) drops directories that do not exist.
 typeset -U path
-typeset -a __zsh_user_paths=()
-for directory in \
-    /opt/homebrew/opt/gnu-sed/libexec/gnubin \
-    /opt/homebrew/opt/gawk/libexec/gnubin \
-    "$BUILD_PREFIX/bin" "$HOME/.bin" "$HOME/.local/share/bob/nvim-bin" \
-    "$HOME/Library/Application Support/bob/nvim-bin" /usr/local/bin "$HOME/.cargo/bin" "$HOME/bin" "$GOPATH/bin" \
-    "$HOME/.npm-packages/bin" /opt/homebrew/bin /opt/homebrew/sbin; do
-    [[ -d "$directory" ]] && __zsh_user_paths=("$directory" "${__zsh_user_paths[@]}")
-done
-for directory in \
-    "$HOME/Applications/PyCharm.app/Contents/MacOS" \
-    /opt/homebrew/opt/gawk/libexec/gnubin \
-    /opt/homebrew/opt/grep/libexec/gnubin /opt/homebrew/opt/curl/bin \
-    /opt/homebrew/opt/make/libexec/gnubin /opt/homebrew/opt/coreutils/libexec/gnubin \
-    /opt/homebrew/opt/sqlite/bin "$HOME/.rd/bin" "$HOME/.config/emacs/bin" \
-    "$HOME/.antigravity/antigravity/bin"; do
-    [[ -d "$directory" ]] && __zsh_user_paths+=("$directory")
-done
-path=("${__zsh_user_paths[@]}" "$path[@]")
-unset directory __zsh_user_paths
+path=(
+    "$HOME/.bin"(N-/)
+    /opt/homebrew/sbin(N-/)
+    /opt/homebrew/bin(N-/)
+    "$HOME/.npm-packages/bin"(N-/)
+    "$GOPATH/bin"(N-/)
+    "$HOME/bin"(N-/)
+    "$HOME/.cargo/bin"(N-/)
+    /usr/local/bin(N-/)
+    "$HOME/Library/Application Support/bob/nvim-bin"(N-/)
+    "$HOME/.local/share/bob/nvim-bin"(N-/)
+    "$BUILD_PREFIX/bin"(N-/)
+    /opt/homebrew/opt/gawk/libexec/gnubin(N-/)
+    /opt/homebrew/opt/gnu-sed/libexec/gnubin(N-/)
+    "$HOME/Applications/PyCharm.app/Contents/MacOS"(N-/)
+    /opt/homebrew/opt/grep/libexec/gnubin(N-/)
+    /opt/homebrew/opt/curl/bin(N-/)
+    /opt/homebrew/opt/make/libexec/gnubin(N-/)
+    /opt/homebrew/opt/coreutils/libexec/gnubin(N-/)
+    /opt/homebrew/opt/sqlite/bin(N-/)
+    "$HOME/.rd/bin"(N-/)
+    "$HOME/.config/emacs/bin"(N-/)
+    "$HOME/.antigravity/antigravity/bin"(N-/)
+    $path
+)
 
 [[ -n "${SSH_CONNECTION+x}" ]] && export OP_BIOMETRIC_UNLOCK_ENABLED=false
 [[ -t 0 ]] && export GPG_TTY=$(tty)
