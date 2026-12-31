@@ -2,12 +2,13 @@ require_relative("brew_helpers")
 
 # Taps
 
+tap "coreykaylor/tap", trusted: { formulae: ["coreykaylor/tap/diffbandit"] }
 tap "cormacrelf/tap", trusted: { formulae: ["cormacrelf/tap/dark-notify"] }
 tap "docker/tap", trusted: { casks: ["docker/tap/sbx"] }
 tap "gammons/tap", trusted: { casks: ["gammons/tap/slk"] }
+tap "hammerspoon/tap", trusted: { casks: ["hammerspoon/tap/hammerspoon2"] }
 tap "railwaycat/emacsmacport", trusted: { casks: ["railwaycat/emacsmacport/emacs-mac"] }
 tap "simonrw/tap", trusted: true
-tap "hammerspoon/tap", trusted: { casks: ["hammerspoon/tap/hammerspoon2"] }
 
 # Brews
 
@@ -25,6 +26,7 @@ brew "cmake"
 brew "colima" if Helpers.docker_emulator == 'colima'
 brew "container"
 brew "coreutils"
+brew "coreykaylor/tap/diffbandit"
 brew "cormacrelf/tap/dark-notify"
 brew "curl"
 brew "delta"
