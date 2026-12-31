@@ -6,7 +6,6 @@ tap "cormacrelf/tap", trusted: { formulae: ["cormacrelf/tap/dark-notify"] }
 tap "docker/tap", trusted: { casks: ["docker/tap/sbx"] }
 tap "gammons/tap", trusted: { casks: ["gammons/tap/slk"] }
 tap "railwaycat/emacsmacport", trusted: { casks: ["railwaycat/emacsmacport/emacs-mac"] }
-tap "rjyo/moshi", trusted: { formulae: ["rjyo/moshi/moshi-hook"] }
 tap "simonrw/tap", trusted: true
 tap "hammerspoon/tap", trusted: { casks: ["hammerspoon/tap/hammerspoon2"] }
 
@@ -74,7 +73,6 @@ brew "make"
 brew "mas"
 brew "mise"
 brew "mkcert"
-brew "moshi-hook", start_service: true if not Helpers.is_work
 brew "ncdu"
 brew "node_exporter"
 brew "node"
