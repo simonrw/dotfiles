@@ -1,5 +1,32 @@
 {
-  "effortLevel": "high",
+  "env": {
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": "1"
+  },
+  "permissions": {
+    "deny": [
+      "Artifact",
+      "CronCreate",
+      "CronDelete",
+      "CronList",
+      "DesignSync",
+      "EndConversation",
+      "EnterPlanMode",
+      "EnterWorktree",
+      "ExitPlanMode",
+      "ExitWorktree",
+      "NotebookEdit",
+      "PushNotification",
+      "Read(localstack.keys.json)",
+      "RemoteTrigger",
+      "ReportFindings",
+      "ScheduleWakeup",
+      "SendFeedback",
+      "ShareOnboardingGuide"
+    ],
+    "defaultMode": "auto"
+  },
+  "model": "opus",
+  "disableBundledSkills": true,
   "hooks": {
     "SessionStart": [
       {
@@ -13,8 +40,14 @@
       }
     ]
   },
-  "model": "opus",
+  "disableWorkflows": true,
+  "disableArtifact": true,
   "modelSettings": {},
   "showThinkingSummaries": true,
+  "autoUpdatesChannel": "latest",
+  "tui": "fullscreen",
+  "autoMemoryEnabled": false,
+  "skipDangerousModePermissionPrompt": true,
+  "skipAutoPermissionPrompt": true,
   "theme": "auto"
 }
