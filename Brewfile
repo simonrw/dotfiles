@@ -4,6 +4,7 @@ require_relative("brew_helpers")
 
 tap "coreykaylor/tap", trusted: { formulae: ["coreykaylor/tap/diffbandit"] }
 tap "cormacrelf/tap", trusted: { formulae: ["cormacrelf/tap/dark-notify"] }
+tap "cue-labs/tap", trusted: { casks: ["cue-labs/tap/cue"] }
 tap "docker/tap", trusted: { casks: ["docker/tap/sbx"] }
 tap "gammons/tap", trusted: { casks: ["gammons/tap/slk"] }
 tap "hammerspoon/tap", trusted: { casks: ["hammerspoon/tap/hammerspoon2"] }
@@ -125,6 +126,7 @@ cask "focusrite-control-2" if not Helpers.is_work
 cask "1password-cli"
 cask "1password"
 cask "blender"
+cask "cue-labs/tap/cue"
 cask "daisydisk"
 cask "discord" if not Helpers.is_work
 cask "docker-desktop" if Helpers.docker_emulator == "docker-desktop"
